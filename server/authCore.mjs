@@ -114,8 +114,8 @@ function safeEqual(a, b) {
   return crypto.timingSafeEqual(left, right);
 }
 
-/** Membuat sesi baru setelah kredensial terverifikasi. */
-export function login(usernameInput, encryptedPassword, config) {
+/** Memeriksa kredensial. Dipakai oleh server stateful maupun serverless. */
+export function verifyCredentials(usernameInput, encryptedPassword, config) {
   const username = typeof usernameInput === 'string' ? usernameInput.trim() : '';
   if (!username || typeof encryptedPassword !== 'string' || !encryptedPassword) {
     throw new AuthError(400, 'Username dan kata sandi wajib diisi.');
@@ -125,6 +125,12 @@ export function login(usernameInput, encryptedPassword, config) {
   if (!safeEqual(username, config.username) || !safeEqual(plainPassword, config.password)) {
     throw new AuthError(401, 'Username atau kata sandi salah.');
   }
+  return username;
+}
+
+/** Membuat sesi baru setelah kredensial terverifikasi. */
+export function login(usernameInput, encryptedPassword, config) {
+  verifyCredentials(usernameInput, encryptedPassword, config);
 
   const token = crypto.randomBytes(24).toString('hex');
   const expiresAt = Date.now() + SESSION_TTL_MS;
@@ -135,6 +141,44 @@ export function login(usernameInput, encryptedPassword, config) {
     username: config.username,
     expiresAt,
   };
+}
+
+/**
+ * Token mandiri untuk lingkungan serverless (Vercel), yang tidak bisa
+ * menyimpan sesi di memori antar-invocation. Isi token = data sesi yang
+ * dienkripsi dengan Caesar + Vigenere yang sama.
+ */
+export function createStatelessSession(config) {
+  const expiresAt = Date.now() + SESSION_TTL_MS;
+  const payload = JSON.stringify({
+    u: config.username,
+    exp: expiresAt,
+    n: crypto.randomBytes(8).toString('hex'),
+  });
+  return {
+    token: encryptText(Buffer.from(payload, 'utf8').toString('base64url'), config),
+    username: config.username,
+    expiresAt,
+  };
+}
+
+export function verifyStatelessToken(encryptedToken, config) {
+  if (typeof encryptedToken !== 'string' || !encryptedToken) {
+    throw new AuthError(401, 'Sesi tidak ditemukan. Silakan masuk.');
+  }
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.from(decryptText(encryptedToken, config), 'base64url').toString('utf8'));
+  } catch {
+    throw new AuthError(401, 'Sesi tidak valid. Silakan masuk kembali.');
+  }
+  if (!payload || typeof payload.u !== 'string' || typeof payload.exp !== 'number' || !Number.isFinite(payload.exp)) {
+    throw new AuthError(401, 'Sesi tidak valid. Silakan masuk kembali.');
+  }
+  if (payload.exp <= Date.now()) {
+    throw new AuthError(401, 'Sesi berakhir. Silakan masuk kembali.');
+  }
+  return { username: payload.u, expiresAt: payload.exp };
 }
 
 /** Memverifikasi token yang dikirim klien (masih dalam bentuk terenkripsi). */

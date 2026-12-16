@@ -10,6 +10,9 @@ import {
   login,
   verifyToken,
   logout,
+  verifyCredentials,
+  createStatelessSession,
+  verifyStatelessToken,
 } from './authCore.mjs';
 
 const config = { shift: 3, key: 'LEMON', username: 'uji', password: 'rahasia123' };
@@ -52,6 +55,22 @@ test('login menolak kata sandi atau username salah', () => {
   );
   assert.throws(
     () => login('lain', encryptText(config.password, config), config),
+    /kata sandi salah/,
+  );
+});
+
+test('token serverless mandiri dapat diverifikasi tanpa penyimpanan sesi', () => {
+  const session = createStatelessSession(config);
+  assert.deepEqual(verifyStatelessToken(session.token, config), {
+    username: config.username,
+    expiresAt: session.expiresAt,
+  });
+  assert.throws(() => verifyStatelessToken('token-rusak', config), AuthError);
+});
+
+test('verifyCredentials menolak kata sandi yang salah', () => {
+  assert.throws(
+    () => verifyCredentials(config.username, encryptText('salah', config), config),
     /kata sandi salah/,
   );
 });

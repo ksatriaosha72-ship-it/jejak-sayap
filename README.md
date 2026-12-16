@@ -66,6 +66,20 @@ Sesi berlaku 2 jam dan disimpan di memori server (hilang saat server restart).
 node --test server/authCore.test.mjs
 ```
 
+### Deploy ke Vercel
+
+Folder `api/` berisi serverless functions (`login`, `session`, `logout`,
+`ai-sketch`) sehingga aplikasi bisa di-deploy sebagai Vite app di Vercel:
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- Environment variables: `GEMINI_API_KEY`, `VITE_AUTH_CAESAR_SHIFT`,
+  `VITE_AUTH_VIGENERE_KEY`, `AUTH_USERNAME`, `AUTH_PASSWORD`
+
+Di Vercel token sesi bersifat mandiri (data sesi ikut dienkripsi Caesar +
+Vigenère) karena serverless tidak bisa menyimpan sesi di memori antar-request;
+`logout` cukup menghapus cookie di klien.
+
 > **Catatan keamanan:** Caesar dan Vigenère adalah cipher edukatif dan mudah
 > dipecahkan. Skema ini menunjukkan penerapan kriptografi, bukan pengganti
 > TLS/HTTPS. Untuk produksi gunakan HTTPS, Argon2id/bcrypt untuk kata sandi,
