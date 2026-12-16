@@ -1,0 +1,6 @@
+{
+  "name": "Jejak Sayap — Sketsa Animasi Kehidupan Burung",
+  "description": "Film pendek sketsa animasi gambar tangan tentang siklus kehidupan burung dari telur, belajar terbang, hingga membangun sarang baru.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
