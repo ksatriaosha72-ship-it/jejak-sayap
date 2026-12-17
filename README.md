@@ -78,9 +78,12 @@ rasio karakter unik dan panjang barisan identik terpanjang.
 
 ## Presentasi
 
-`JSC-1-Penjelasan.pptx` berisi 14 slide penjelasan (latar belakang,
-ketentuan, tiga mekanisme, alur enkripsi/dekripsi, implementasi, GUI,
-hasil uji, dan catatan keamanan). File ini bisa dibuat ulang dengan:
+`JSC-1-Penjelasan.pptx` berisi 24 slide penjelasan detail (dasar
+kriptografi, latar belakang, model ancaman, parameter, kunci, nonce,
+inisialisasi state, state mixer, rumus keystream, feedback, contoh
+perhitungan nyata, alur enkripsi/dekripsi, base64url, implementasi, GUI,
+hasil uji, analisis keamanan, dan perbandingan standar). File ini bisa
+dibuat ulang dengan:
 
 ```bash
 python python-app/buat_pptx.py
