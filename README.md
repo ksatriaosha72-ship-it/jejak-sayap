@@ -72,9 +72,12 @@ python jejak_sayap_cipher.py --selftest   # uji otomatis
 python jejak_sayap_cipher.py              # versi CLI
 ```
 
-GUI menyediakan kolom plaintext/ciphertext, tombol Enkripsi, Dekripsi,
-Tukar, Salin, Bersihkan, serta Enkripsi/Dekripsi File. Status menampilkan
-rasio karakter unik dan panjang barisan identik terpanjang.
+GUI menyediakan kolom plaintext/ciphertext, tombol **Kata Acak** (mengambil
+kata acak dari daftar, lalu langsung dienkripsi & didekripsi untuk membuktikan
+hasilnya kembali utuh), Enkripsi, Dekripsi, Tukar, Salin, Bersihkan, serta
+Enkripsi/Dekripsi File. Tombol Dekripsi menerima token hasil copy-paste yang
+mengandung spasi, baris baru, tanda kutip, maupun padding `=`. Status
+menampilkan rasio karakter unik dan panjang barisan identik terpanjang.
 
 ## Presentasi
 

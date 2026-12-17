@@ -25,6 +25,7 @@ Jalankan:
 
 import base64
 import os
+import secrets
 import sys
 
 if sys.platform == "win32":
@@ -37,6 +38,16 @@ if sys.platform == "win32":
 MASK = 0xFFFFFFFF
 NONCE_BYTES = 12
 DEFAULT_KEY = "JejakSayap-Local-2026"
+
+# Kata-kata untuk fitur "Kata Acak" di GUI. Bisa diganti/bebas ditambah.
+KATA_ACAK = [
+    "burung", "sarang", "fajar", "kanvas", "tinta", "goresan", "animasi",
+    "sketsa", "sayap", "terbang", "hutan", "langit", "daun", "ranting",
+    "awan", "pelangi", "sungai", "gunung", "laut", "embun", "cahaya",
+    "warna", "kertas", "pensil", "kuas", "pigmen", "garis", "bayang",
+    "gerak", "frame", "adegan", "cerita", "tokoh", "latar", "suara",
+    "ritme", "jeda", "video", "proyek", "pustaka", "templat", "kulit",
+]
 
 # Konstanta unik JSC-1 ("JEK1", "SAP ", "CIPH", "R10!").
 INIT = [0x4A454B31, 0x53415020, 0x43495048, 0x52313021]
@@ -188,6 +199,12 @@ def self_test():
     assert unik_cipher > unik_plain, "ciphertext harus jauh lebih beragam"
     assert ruas_cipher < ruas_plain, "pengulangan harus berkurang"
     print("[PASS] perulangan karakter berhasil ditekan")
+
+    for _ in range(12):
+        kata = secrets.choice(KATA_ACAK)
+        token = encrypt_text(kata, key)
+        assert decrypt_text(token, key) == kata, "kata acak harus kembali utuh"
+    print("[PASS] 12 kata acak berhasil dienkripsi lalu didekripsi")
 
     print("\nHasil: semua pengujian JSC-1 berhasil.")
     return True

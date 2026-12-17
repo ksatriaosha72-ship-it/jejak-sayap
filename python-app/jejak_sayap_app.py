@@ -10,6 +10,7 @@ Membutuhkan Tkinter (sudah termasuk instalasi Python standar di Windows).
 """
 
 import os
+import secrets
 import sys
 
 if sys.platform == "win32":
@@ -23,6 +24,7 @@ from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from jejak_sayap_cipher import (
     DEFAULT_KEY,
+    KATA_ACAK,
     b64url_decode,
     b64url_encode,
     decrypt_bytes,
@@ -77,6 +79,7 @@ class Jsc1App:
         buttons = ttk.Frame(main)
         buttons.grid(row=6, column=0, columnspan=3, sticky="ew", pady=(4, 6))
         items = [
+            ("Kata Acak", self.random_word),
             ("Enkripsi", self.encrypt),
             ("Dekripsi", self.decrypt),
             ("Tukar", self.swap),
@@ -88,9 +91,9 @@ class Jsc1App:
         ]
         for index, (label, command) in enumerate(items):
             ttk.Button(buttons, text=label, command=command).grid(
-                row=index // 4, column=index % 4, padx=3, pady=3, sticky="ew"
+                row=index // 3, column=index % 3, padx=3, pady=3, sticky="ew"
             )
-            buttons.columnconfigure(index % 4, weight=1)
+            buttons.columnconfigure(index % 3, weight=1)
 
         self.status = ttk.Label(main, text="Siap.", foreground="#2C5282")
         self.status.grid(row=7, column=0, columnspan=3, sticky="w", pady=(2, 0))
@@ -100,6 +103,23 @@ class Jsc1App:
 
     def set_status(self, message):
         self.status.configure(text=message)
+
+    def random_word(self):
+        """Ambil kata acak, enkripsi, lalu dekripsi untuk membuktikan hasilnya sama."""
+        kata = secrets.choice(KATA_ACAK)
+        try:
+            token = encrypt_text(kata, self.key())
+            hasil = decrypt_text(token, self.key())
+        except Exception as exc:
+            messagebox.showerror("Error", str(exc))
+            return
+
+        self.plain.delete("1.0", "end")
+        self.plain.insert("1.0", kata)
+        self.cipher.delete("1.0", "end")
+        self.cipher.insert("1.0", token)
+        status = "OK" if hasil == kata else "GAGAL"
+        self.set_status(f"Kata acak: {kata} → enkripsi → dekripsi: {hasil} [{status}]")
 
     def encrypt(self):
         text = self.plain.get("1.0", "end-1c")
@@ -122,11 +142,15 @@ class Jsc1App:
         if not token:
             messagebox.showwarning("Perhatian", "Masukkan ciphertext terlebih dahulu.")
             return
+        # Token hasil copy-paste sering membawa spasi/enter/tanda kutip/padding.
+        token = token.strip('"').strip("'")
+        token = "".join(token.split())
+        token = token.rstrip("=")
         try:
             text = decrypt_text(token, self.key())
             self.plain.delete("1.0", "end")
             self.plain.insert("1.0", text)
-            self.set_status("Didekripsi. Teks kembali ke bentuk semula.")
+            self.set_status(f"Didekripsi ({len(text)} karakter). Teks kembali ke bentuk semula.")
         except Exception as exc:
             messagebox.showerror("Error", f"Gagal dekripsi: {exc}")
 
