@@ -78,8 +78,8 @@ rasio karakter unik dan panjang barisan identik terpanjang.
 
 ## Presentasi
 
-`JSC-1-Penjelasan.pptx` berisi 30 slide penjelasan detail (glosarium
-bit/byte/nonce/state/mod 256, contoh sintaks, rumus keystream, latar
+`JSC-1-Penjelasan.pptx` berisi 31 slide penjelasan detail (glosarium
+bit/byte/nonce/state/mod 256/0xFF, contoh sintaks, rumus keystream, latar
 belakang, model ancaman, parameter, kunci, inisialisasi state, state
 mixer, feedback, contoh perhitungan nyata, alur enkripsi/dekripsi,
 base64url, implementasi, GUI, hasil uji, analisis keamanan, dan

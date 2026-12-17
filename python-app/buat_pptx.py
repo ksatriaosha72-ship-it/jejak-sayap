@@ -275,6 +275,29 @@ code_box(s, 6.85, 5.05, 5.9, 1.55,
          "Enkripsi : C = (P + K) mod 256\n"
          "Dekripsi : P = (C - K) mod 256", size=12)
 
+# ---------------------------------------------------------------- G4B. 0xFF
+s = new_slide()
+header(s, "GLOSARIUM 4B", "Apa itu 0xFF?", None)
+card(s, 0.55, 1.7, 5.9, 2.7, "Artinya",
+     "• 0x = awalan heksadesimal (basis 16)\n"
+     "• FF = 15×16 + 15 = 255 desimal\n"
+     "• Biner: 1111 1111 (8 bit semua 1)\n"
+     "• = nilai terbesar dalam satu byte",
+     accent=BLUE, fill=LIGHTBLUE, body_size=13)
+table(s, 6.85, 1.7, 5.9, 2.7, [
+    ("Heksa", "Desimal", "Biner"),
+    ("0x00", "0", "0000 0000"),
+    ("0x41", "65", "0100 0001"),
+    ("0xFF", "255", "1111 1111"),
+], widths=[1.6, 1.8, 2.5], size=12)
+code_box(s, 0.55, 4.65, 12.2, 2.0,
+         "0x123 & 0xFF       = 0x23  (35)   -> buang bit tinggi\n"
+         "300 & 0xFF         = 44             -> sama seperti mod 256\n"
+         "(65 + 200) & 0xFF  = 9\n"
+         "C = (P + K) & 0xFF                 -> hasil selalu 0..255", size=11.5)
+text(s, 0.55, 6.75, 12.2, 0.3,
+     "Catatan: di JS, -1 % 256 = -1 tetapi -1 & 0xFF = 255 — itulah sebabnya JSC-1 memakai & 0xFF.", 12, False, MUTED)
+
 # ---------------------------------------------------------------- G5. Sintaks
 s = new_slide()
 header(s, "GLOSARIUM 5", "Contoh Sintaks Inti", None)
