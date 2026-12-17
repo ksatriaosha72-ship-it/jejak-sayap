@@ -8,18 +8,12 @@ import {aiSketchApiPlugin} from './server/aiSketchVitePlugin.mjs';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), '');
   const apiKey = process.env.GEMINI_API_KEY || env.GEMINI_API_KEY || '';
-  const authOverrides = {
-    VITE_AUTH_CAESAR_SHIFT: env.VITE_AUTH_CAESAR_SHIFT,
-    VITE_AUTH_VIGENERE_KEY: env.VITE_AUTH_VIGENERE_KEY,
-    AUTH_USERNAME: env.AUTH_USERNAME,
-    AUTH_PASSWORD: env.AUTH_PASSWORD,
-  };
 
   return {
     plugins: [
       react(),
       tailwindcss(),
-      aiSketchApiPlugin(apiKey, authOverrides),
+      aiSketchApiPlugin(apiKey),
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.

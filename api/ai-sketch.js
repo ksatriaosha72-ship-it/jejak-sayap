@@ -4,13 +4,6 @@ import {
   safeAiSketchErrorMessage,
   sanitizeAiSketchRequest,
 } from '../server/aiSketchCore.mjs';
-import {
-  AuthError,
-  authError,
-  getAuthConfig,
-  readTokenFromHeaders,
-  verifyStatelessToken,
-} from '../server/authCore.mjs';
 
 function setHeaders(res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
@@ -43,7 +36,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    verifyStatelessToken(readTokenFromHeaders(req.headers), getAuthConfig());
     const body = sanitizeAiSketchRequest(parseRequestBody(req.body));
     const result = await generateAiSketchImage({
       ...body,
@@ -51,10 +43,6 @@ export default async function handler(req, res) {
     });
     return sendJson(res, 200, result);
   } catch (err) {
-    if (err instanceof AuthError) {
-      const { status, message } = authError(500, err);
-      return sendJson(res, status, { error: message });
-    }
     const knownError = err instanceof AiSketchError;
     const status = knownError ? err.status : 500;
     const apiKey = (process.env.GEMINI_API_KEY || '').trim();

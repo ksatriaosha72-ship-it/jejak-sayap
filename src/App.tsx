@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Layers, LockKeyhole, LogOut, Sparkles } from 'lucide-react';
-import { LoginPanel } from './components/LoginPanel';
-import { activeSession, authFetch, clearSession, UNAUTHORIZED_EVENT, type AuthSession } from './auth/session';
+import { Download, Layers, Sparkles } from 'lucide-react';
+import { decryptFromStorage, encryptForStorage } from './storage/jsc1';
 import { ProjectsView } from './components/ProjectsView';
 import { StudioWorkspace } from './components/StudioWorkspace';
 import { TemplatePickerModal } from './components/TemplatePickerModal';
@@ -46,7 +45,8 @@ export default function App() {
     try {
       const saved = localStorage.getItem(STORAGE_ACTIVE_KEY);
       if (saved) {
-        const parsed = parseProjectJson(saved);
+        const plain = decryptFromStorage(saved);
+        const parsed = plain ? parseProjectJson(plain) : null;
         if (parsed) return parsed;
       }
     } catch {
@@ -59,7 +59,8 @@ export default function App() {
     try {
       const raw = localStorage.getItem(STORAGE_LIBRARY_KEY);
       if (raw) {
-        const list = JSON.parse(raw) as unknown[];
+        const plain = decryptFromStorage(raw) ?? raw; // fallback data lama plaintext
+        const list = JSON.parse(plain) as unknown[];
         if (Array.isArray(list)) {
           return list
             .map((item) => parseProjectJson(JSON.stringify(item)))
@@ -73,8 +74,6 @@ export default function App() {
   });
 
   const [saveNotice, setSaveNotice] = useState('');
-
-  const [session, setSession] = useState<AuthSession | null>(() => activeSession());
 
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isTemplatePickerOpen, setIsTemplatePickerOpen] = useState(false);
@@ -90,7 +89,7 @@ export default function App() {
   // Persist active studio project
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_ACTIVE_KEY, JSON.stringify(studioProject));
+      localStorage.setItem(STORAGE_ACTIVE_KEY, encryptForStorage(studioProject));
     } catch {
       // Ignore quota errors
     }
@@ -99,28 +98,11 @@ export default function App() {
   // Persist saved project library
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_LIBRARY_KEY, JSON.stringify(savedProjects));
+      localStorage.setItem(STORAGE_LIBRARY_KEY, encryptForStorage(savedProjects));
     } catch {
       // Ignore quota errors
     }
   }, [savedProjects]);
-
-  // Saat server menolak sesi (401), authFetch menaikkan event ini.
-  useEffect(() => {
-    const handleUnauthorized = () => setSession(null);
-    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-    return () => window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
-  }, []);
-
-  const handleLogout = () => {
-    const token = session?.token;
-    if (token) {
-      void authFetch('/api/logout', { method: 'POST' })
-        .catch(() => undefined);
-    }
-    clearSession();
-    setSession(null);
-  };
 
   const handleSaveToLibrary = () => {
     const copy = cloneProject(studioProject, true);
@@ -162,10 +144,6 @@ export default function App() {
     setStudioProject(imported);
     setMode('studio');
   };
-
-  if (!session || session.expiresAt <= Date.now()) {
-    return <LoginPanel onLogin={setSession} />;
-  }
 
   return (
     <div className="min-h-screen bg-[#FAF8F5] text-[#181715]">
@@ -231,21 +209,7 @@ export default function App() {
             </button>
           </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-            <span className="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-medium text-[#5C564E]">
-              <LockKeyhole className="w-3.5 h-3.5 text-[#2C5282]" />
-              {session.username}
-            </span>
-            <button
-              type="button"
-              onClick={handleLogout}
-              title="Keluar"
-              aria-label="Keluar"
-              className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg border border-[#D8D1C4] text-[#5C564E] text-xs font-medium hover:bg-[#EBE6DC] hover:text-[#181715] transition-colors cursor-pointer"
-            >
-              <LogOut className="w-4 h-4" />
-              <span className="hidden md:inline">Keluar</span>
-            </button>
+          <div className="shrink-0">
             <button
               type="button"
               onClick={() => setIsExportOpen(true)}
@@ -343,7 +307,7 @@ export default function App() {
       <footer className="mt-12 border-t border-[#E3DDD2]">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#6B655D]">
           <span>Jejak Sayap · Studio Pembuat Animasi Sketsa 2D</span>
-          <span>1280×720 Kanvas Sketsa · Ekspor Video MP4 & JSON</span>
+          <span>1280×720 Kanvas · Ekspor MP4 & JSON · Data dienkripsi (JSC-1)</span>
         </div>
       </footer>
 

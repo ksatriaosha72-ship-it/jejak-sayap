@@ -2,85 +2,90 @@
 <img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
 </div>
 
-# Run and deploy your AI Studio app
-
-This contains everything you need to run your app locally.
-
-View your app in AI Studio: https://ai.studio/apps/e3cc20b7-7730-4311-bea7-2125668dcf3a
+# Jejak Sayap — Studio Animasi Sketsa 2D
 
 ## Run Locally
 
-**Prerequisites:**  Node.js
-
+**Prerequisites:** Node.js
 
 1. Install dependencies:
    `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+2. Set `GEMINI_API_KEY` di [.env.local](.env.local) untuk fitur AI Sketch (opsional).
 3. Run the app:
    `npm run dev`
 
-## Autentikasi dengan Kriptografi (Caesar + Vigenère)
+Buka `http://localhost:3000`. Tidak ada login: aplikasi langsung dapat dipakai.
 
-Website dilengkapi gerbang login. Dua metode kriptografi klasik dipakai berlapis:
+## Enkripsi localStorage dengan JSC-1
 
-1. **Caesar cipher** — menggeser setiap huruf sejauh `k` (default `7`).
-2. **Vigenère cipher** — menggeser huruf memakai kunci berulang (default `JEJAKSAYAP`).
+Data proyek (`jejak-sayap-active-project-v1` dan
+`jejak-sayap-saved-library-v1`) **tidak lagi disimpan sebagai JSON plaintext**.
+Sebelum masuk `localStorage`, data dienkripsi dengan algoritma baru
+**JSC-1 (Jejak Sayap Cipher v1)**.
 
-Alurnya:
+### Kenapa algoritma baru?
 
-```
-Klien:  kata sandi --Caesar--> --Vigenère--> /api/login
-Server: ciphertext --Vigenère⁻¹--> --Caesar⁻¹--> kata sandi --> dibandingkan
-```
+JSC-1 bukan sekadar gabungan Caesar + Vigenère. Ia adalah stream cipher
+dengan tiga mekanisme tambahan:
 
-Setelah login berhasil, server membuat token sesi acak, mengenkripsinya dengan
-rangkaian yang sama, lalu mengembalikannya. Token dikirim kembali lewat header
-`x-session-token` (atau cookie `js_session`) untuk mengakses `/api/ai-sketch`.
+| Mekanisme | Fungsi |
+|-----------|--------|
+| **Nonce acak 12 byte** | Plaintext yang sama menghasilkan ciphertext berbeda setiap enkripsi |
+| **State mixer 4 word (32-bit)** | State berubah setiap byte, sehingga huruf berulang tidak menghasilkan byte ciphertext sama |
+| **Feedback ciphertext** | Byte ciphertext sebelumnya ikut membentuk keystream berikutnya (difusi) |
 
-### Kredensial demo
-
-| Username | Password |
-|----------|----------|
-| `admin`  | `jejaksayap2026` |
-
-### Konfigurasi
-
-Salin variabel dari `.env.example` ke `.env.local`:
+Sifat dasar:
 
 ```
-VITE_AUTH_CAESAR_SHIFT="7"
-VITE_AUTH_VIGENERE_KEY="JEJAKSAYAP"
-AUTH_USERNAME="admin"
-AUTH_PASSWORD="jejaksayap2026"
+Enkripsi : C_i = (P_i + K_i) mod 256
+Dekripsi : P_i = (C_i - K_i) mod 256
 ```
 
-Nilai `VITE_AUTH_*` harus sama di frontend dan backend. `AUTH_USERNAME` /
-`AUTH_PASSWORD` hanya dibaca server.
+Jadi prosesnya **dapat dikembalikan ke bentuk semula** (plaintext → ciphertext
+→ plaintext). Hasil enkripsi dikodekan base64url agar aman disimpan sebagai
+string (base64url adalah *encoding*, bukan enkripsi tambahan).
 
-Endpoint: `POST /api/login`, `GET /api/session`, `POST /api/logout`.
-Sesi berlaku 2 jam dan disimpan di memori server (hilang saat server restart).
+Contoh pengujian pengulangan karakter pada 40 huruf `A`:
 
-### Uji algoritma
+```
+plaintext : panjang barisan identik = 40, karakter unik = 3%
+ciphertext: panjang barisan identik =  2, karakter unik = 59%
+```
+
+### Kunci
+
+Kunci diambil dari environment variable `VITE_STORAGE_CIPHER_KEY`
+(default: `JejakSayap-Local-2026`). Nilainya harus sama dengan kunci di
+aplikasi Python jika ingin bertukar data.
+
+Data lama yang masih berupa JSON plaintext tetap bisa dibaca (fallback),
+lalu akan ditulis ulang dalam bentuk terenkripsi saat aplikasi menyimpan.
+
+### Aplikasi Python (GUI Tkinter)
+
+Folder `python-app/` berisi implementasi JSC-1 dalam Python + aplikasi GUI:
 
 ```bash
-node --test server/authCore.test.mjs
+cd python-app
+python jejak_sayap_app.py        # GUI: enkripsi/dekripsi teks & file
+python jejak_sayap_cipher.py --selftest   # uji otomatis
+python jejak_sayap_cipher.py              # versi CLI
 ```
 
-### Deploy ke Vercel
+GUI menyediakan kolom plaintext/ciphertext, tombol Enkripsi, Dekripsi,
+Tukar, Salin, Bersihkan, serta Enkripsi/Dekripsi File. Status menampilkan
+rasio karakter unik dan panjang barisan identik terpanjang.
 
-Folder `api/` berisi serverless functions (`login`, `session`, `logout`,
-`ai-sketch`) sehingga aplikasi bisa di-deploy sebagai Vite app di Vercel:
+> **Catatan keamanan:** JSC-1 dibuat untuk tujuan pembelajaran dan
+> melindungi data lokal dari penglihatan kasual. Kunci yang disimpan di
+> browser tidak bisa disembunyikan dari pemilik perangkat. Untuk data
+> sungguhan tetap gunakan HTTPS dan library kriptografi teruji
+> (AES-GCM / Argon2id).
+
+## Deploy
+
+Repo ini juga menyertakan serverless function `api/ai-sketch.js` untuk Vercel:
 
 - Build command: `npm run build`
 - Output directory: `dist`
-- Environment variables: `GEMINI_API_KEY`, `VITE_AUTH_CAESAR_SHIFT`,
-  `VITE_AUTH_VIGENERE_KEY`, `AUTH_USERNAME`, `AUTH_PASSWORD`
-
-Di Vercel token sesi bersifat mandiri (data sesi ikut dienkripsi Caesar +
-Vigenère) karena serverless tidak bisa menyimpan sesi di memori antar-request;
-`logout` cukup menghapus cookie di klien.
-
-> **Catatan keamanan:** Caesar dan Vigenère adalah cipher edukatif dan mudah
-> dipecahkan. Skema ini menunjukkan penerapan kriptografi, bukan pengganti
-> TLS/HTTPS. Untuk produksi gunakan HTTPS, Argon2id/bcrypt untuk kata sandi,
-> serta token acak dengan HMAC atau JWT yang diaudit.
+- Environment: `GEMINI_API_KEY`, `VITE_STORAGE_CIPHER_KEY`

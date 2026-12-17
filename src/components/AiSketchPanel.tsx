@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { ImagePlus, Sparkles } from 'lucide-react';
-import { authFetch } from '../auth/session';
 
 export interface AiSketchResult {
   dataUrl: string;
@@ -52,7 +51,7 @@ export function AiSketchPanel({ onInsert }: AiSketchPanelProps) {
     setError('');
     setNotice('');
     try {
-      const response = await authFetch('/api/ai-sketch', {
+      const response = await fetch('/api/ai-sketch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: cleanPrompt, style }),
@@ -67,9 +66,6 @@ export function AiSketchPanel({ onInsert }: AiSketchPanelProps) {
         interactionStatus?: string;
       };
       if (!response.ok) {
-        if (response.status === 401) {
-          throw new Error('Sesi berakhir. Silakan masuk kembali.');
-        }
         throw new Error(
           payload.error ||
             payload.message ||

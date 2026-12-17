@@ -8,3 +8,5 @@ coverage/
 !.env.example
 .aistudio/
 New folder/
+__pycache__/
+*.pyc
