@@ -33,9 +33,11 @@ prs = Presentation()
 prs.slide_width = Inches(13.333)
 prs.slide_height = Inches(7.5)
 BLANK = prs.slide_layouts[6]
+COUNT = {"n": 0}
 
 
 def new_slide(bg=BG):
+    COUNT["n"] += 1
     slide = prs.slides.add_slide(BLANK)
     fill = slide.background.fill
     fill.solid()
@@ -128,7 +130,8 @@ def arrow(slide, x, y, w=0.42, h=0.22):
     shape.line.fill.background()
 
 
-def header(slide, kicker, title, page):
+def header(slide, kicker, title, page=None):
+    page = COUNT["n"]
     text(slide, 0.55, 0.32, 11.5, 0.3, kicker, 10.5, True, BLUE)
     text(slide, 0.55, 0.62, 12.2, 0.6, title, 27, True, INK)
     rect(slide, 0.55, 1.38, 12.2, 0.022, fill=LINE, line=None)
@@ -189,6 +192,136 @@ text(s, 0.8, 5.3, 11.7, 0.9,
      "Plaintext  →  [kunci + nonce + algoritma]  →  Ciphertext  →  [kunci + nonce]  →  Plaintext",
      15, False, INK, font=MONO)
 text(s, 0.8, 5.95, 11.7, 0.35, "JSC-1 memakai kunci yang sama untuk dua arah = cipher simetris.", 12.5, False, MUTED)
+
+# ---------------------------------------------------------------- G1. Bit & Byte
+s = new_slide()
+header(s, "GLOSARIUM 1", "Bit & Byte", None)
+card(s, 0.55, 1.7, 5.9, 4.9, "Bit",
+     "• Unit data terkecil\n"
+     "• Hanya dua nilai: 0 atau 1\n"
+     "• 8 bit = 1 byte\n"
+     "• Contoh: 0100 0001",
+     accent=BLUE, fill=LIGHTBLUE, body_size=14)
+card(s, 6.85, 1.7, 5.9, 4.9, "Byte",
+     "• Satuan yang diproses JSC-1\n"
+     "• 8 bit → 256 nilai (0…255)\n"
+     "• Huruf 'A' = byte 65\n"
+     "• 65 = 0100 0001 (biner)",
+     accent=GREEN, fill=LIGHTGREEN, body_size=14)
+code_box(s, 0.55, 6.0, 12.2, 0.75,
+         "1 byte = 8 bit   →   rentang nilai 0..255 = 2^8   →   operasi JSC-1 selalu & 0xFF", size=11.5)
+
+# ---------------------------------------------------------------- G2. Nonce
+s = new_slide()
+header(s, "GLOSARIUM 2", "Apa itu Nonce?", None)
+card(s, 0.55, 1.7, 5.9, 4.9, "Definisi",
+     "• Nonce = number used once\n"
+     "• 12 byte acak, dibuat tiap enkripsi\n"
+     "• Bukan kunci rahasia → boleh dikirim\n"
+     "  terang-terangan di depan token\n"
+     "• Fungsi: state awal selalu beda, jadi\n"
+     "  plaintext sama → ciphertext beda",
+     accent=BLUE, fill=LIGHTBLUE, body_size=13.5)
+code_box(s, 6.85, 1.7, 5.9, 3.7,
+         "# Python\n"
+         "import os\n"
+         "nonce = os.urandom(12)\n\n"
+         "// Browser\n"
+         "crypto.getRandomValues(new Uint8Array(12))\n\n"
+         "// Node.js\n"
+         "crypto.randomBytes(12)", size=11)
+rect(s, 6.85, 5.65, 5.9, 0.95, fill=WHITE, line=LINE, rounded=True)
+text(s, 7.1, 5.82, 5.4, 0.65,
+     "12 byte = 96 bit → 2⁹⁶ kemungkinan (sama seperti AES-GCM).", 12.5, False, MUTED)
+
+# ---------------------------------------------------------------- G3. State
+s = new_slide()
+header(s, "GLOSARIUM 3", "Apa itu State?", None)
+card(s, 0.55, 1.7, 5.9, 4.9, "Definisi",
+     "• Kondisi internal sementara cipher\n"
+     "• 4 word 32-bit = 128 bit total\n"
+     "• Diisi dari kunci + nonce\n"
+     "• Diaduk oleh step() setiap 1 byte\n"
+     "• Tidak disimpan: dekripsi membangun\n"
+     "  ulang state yang sama dari nonce",
+     accent=BLUE, fill=LIGHTBLUE, body_size=13.5)
+code_box(s, 6.85, 1.7, 5.9, 4.9,
+         "w = [0x4A454B31, 0x53415020,\n"
+         "     0x43495048, 0x52313021]\n\n"
+         "for b in key + nonce + [len(key)]:\n"
+         "    w = step(w, b)\n\n"
+         "for b in FINALIZERS:\n"
+         "    w = step(w, b)\n\n"
+         "# w = state awal (4 word)", size=11.5)
+
+# ---------------------------------------------------------------- G4. Mod 256
+s = new_slide()
+header(s, "GLOSARIUM 4", "Apa itu Mod 256?", None)
+card(s, 0.55, 1.7, 5.9, 4.9, "Artinya",
+     "• mod = sisa pembagian\n"
+     "• x mod 256 → hasil 0…255\n"
+     "• Byte hanya muat 0…255, jadi hasil\n"
+     "  yang lebih besar dibungkus kembali\n"
+     "• Di kode ditulis & 0xFF (= mod 256)",
+     accent=GREEN, fill=LIGHTGREEN, body_size=13.5)
+table(s, 6.85, 1.7, 5.9, 3.1, [
+    ("Perhitungan", "Hasil"),
+    ("300 mod 256", "44"),
+    ("(65 + 200) mod 256", "9"),
+    ("(65 + 179) mod 256", "244"),
+    ("(67 + 164) mod 256", "231"),
+], widths=[4.0, 1.9], size=12)
+code_box(s, 6.85, 5.05, 5.9, 1.55,
+         "Enkripsi : C = (P + K) mod 256\n"
+         "Dekripsi : P = (C - K) mod 256", size=12)
+
+# ---------------------------------------------------------------- G5. Sintaks
+s = new_slide()
+header(s, "GLOSARIUM 5", "Contoh Sintaks Inti", None)
+text(s, 0.55, 1.6, 5.9, 0.3, "Python", 14, True, BLUE)
+code_box(s, 0.55, 2.0, 5.9, 4.6,
+         "nonce = os.urandom(12)\n"
+         "w = init_state(key, nonce)\n"
+         "prev = nonce[0]\n\n"
+         "for i, p in enumerate(plain):\n"
+         "    ks, w = next_key_byte(w, key, i, prev)\n"
+         "    c = (p + ks) & 0xFF\n"
+         "    out.append(c)\n"
+         "    prev = c", size=11)
+text(s, 6.85, 1.6, 5.9, 0.3, "TypeScript (browser)", 14, True, BLUE)
+code_box(s, 6.85, 2.0, 5.9, 4.6,
+         "const nonce = crypto.getRandomValues(\n"
+         "  new Uint8Array(12));\n"
+         "let w = initState(key, nonce);\n"
+         "let prev = nonce[0];\n\n"
+         "for (let i = 0; i < plain.length; i++) {\n"
+         "  const [ks, nextW] = nextKeyByte(w, key, i, prev);\n"
+         "  w = nextW;\n"
+         "  body[i] = (plain[i] + ks) & 0xff;\n"
+         "  prev = body[i];\n"
+         "}", size=10.5)
+
+# ---------------------------------------------------------------- G6. Rumus
+s = new_slide()
+header(s, "GLOSARIUM 6", "Ringkasan Rumus Keystream", None)
+code_box(s, 0.55, 1.7, 12.2, 1.5,
+         "K[i] = ( a ^ (b >> 7) ^ (c >> 13) ^ d ^ key[i mod m] ^ (i & 0xFF) ^ C[i-1] ) & 0xFF", size=13)
+table(s, 0.55, 3.4, 7.0, 3.2, [
+    ("Suku", "Sumber nilai"),
+    ("a, b, c, d", "4 word state hasil step()"),
+    ("b >> 7", "word ke-2 digeser kanan 7"),
+    ("c >> 13", "word ke-3 digeser kanan 13"),
+    ("key[i mod m]", "kunci berulang, m = panjang kunci"),
+    ("i & 0xFF", "posisi byte (0…255)"),
+    ("C[i-1]", "ciphertext sebelumnya"),
+], widths=[2.6, 4.4], size=11.5)
+card(s, 7.9, 3.4, 4.85, 3.2, "Contoh i = 1",
+     "prev = C[0] = 244\n"
+     "K[1] = 83\n"
+     "P[1] = 'B' = 66\n"
+     "C[1] = (66 + 83) mod 256 = 149\n\n"
+     "& 0xFF = mod 256",
+     accent=BLUE, fill=LIGHTBLUE, body_size=12.5)
 
 # ---------------------------------------------------------------- 4. Latar
 s = new_slide()
