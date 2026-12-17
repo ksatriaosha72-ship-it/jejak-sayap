@@ -76,6 +76,16 @@ GUI menyediakan kolom plaintext/ciphertext, tombol Enkripsi, Dekripsi,
 Tukar, Salin, Bersihkan, serta Enkripsi/Dekripsi File. Status menampilkan
 rasio karakter unik dan panjang barisan identik terpanjang.
 
+## Presentasi
+
+`JSC-1-Penjelasan.pptx` berisi 14 slide penjelasan (latar belakang,
+ketentuan, tiga mekanisme, alur enkripsi/dekripsi, implementasi, GUI,
+hasil uji, dan catatan keamanan). File ini bisa dibuat ulang dengan:
+
+```bash
+python python-app/buat_pptx.py
+```
+
 > **Catatan keamanan:** JSC-1 dibuat untuk tujuan pembelajaran dan
 > melindungi data lokal dari penglihatan kasual. Kunci yang disimpan di
 > browser tidak bisa disembunyikan dari pemilik perangkat. Untuk data
